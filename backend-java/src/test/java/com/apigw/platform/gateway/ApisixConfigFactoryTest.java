@@ -17,7 +17,8 @@ import com.apigw.platform.config.ApigwProperties;
 
 class ApisixConfigFactoryTest {
 
-    private final ApigwProperties.Gateway gw = new ApigwProperties.Gateway(true, "valkey", 6379, "http://sink",
+    private final ApigwProperties.Gateway gw = new ApigwProperties.Gateway(true, "valkey", 6379,
+            "valkey-test-password", "http://sink",
             new ApigwProperties.Gateway.Environment("http://sbx:9180", "k1", List.of("sandbox-api.apigw.com")),
             new ApigwProperties.Gateway.Environment("http://prd:9180", "k2", List.of("api.apigw.com")));
 

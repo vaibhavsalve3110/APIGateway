@@ -181,10 +181,12 @@ services:
       APISIX_PRODUCTION_ADMIN_URL: http://apisix-production:9180
       APISIX_PRODUCTION_ADMIN_KEY: ${APISIX_PRODUCTION_ADMIN_KEY:-change-me-production-admin-key}
       GATEWAY_REDIS_HOST: valkey
-      # No GATEWAY_REDIS_PASSWORD here: this service has no such property, so a route published
-      # through it would omit redis_password and then answer 500 on every call. It is retired and
-      # nginx sends every write to backend-python, so nothing publishes through it in normal use —
-      # but if it is ever brought back as a writer, that property has to be added first.
+      # Must match the valkey service and backend-python. This service does publish routes when it
+      # is reached directly — nginx sends every write to backend-python, so that is not the normal
+      # path, but a route published here without the password answers 500 on every call. The
+      # property was added on 2026-12-07, when the parity gate caught the two services publishing
+      # different route configuration.
+      GATEWAY_REDIS_PASSWORD: ${VALKEY_PASSWORD:-apigw-local-development-valkey-password}
       # Where the gateways post their usage batches. They reach the control plane directly rather
       # than through nginx, so this variable -- not an nginx line -- is what moves this one route
       # between the services, and what moves it back.

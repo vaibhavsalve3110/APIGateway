@@ -60,6 +60,13 @@ public final class ApisixConfigFactory {
         limit.put("policy", "redis");
         limit.put("redis_host", gw.redisHost());
         limit.put("redis_port", gw.redisPort());
+        // Only when set: APISIX's schema rejects an empty redis_password, so sending the key with a
+        // blank value would fail every route publish rather than simply skipping AUTH. Valkey has
+        // required a password since 2026-11-02, and a route published without it answers 500 on
+        // every call — the rate-limit plugin cannot read its counters.
+        if (gw.redisPassword() != null && !gw.redisPassword().isBlank()) {
+            limit.put("redis_password", gw.redisPassword());
+        }
         limit.put("rejected_code", 429);
         limit.put("show_limit_quota_header", true);
         plugins.put("limit-count", limit);

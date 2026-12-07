@@ -7,5 +7,9 @@ __pycache__
 .ruff_cache
 .mypy_cache
 tools
+# …except the one operational tool the image needs: re-pushing every gateway route has to be
+# possible where the service runs, not only on a developer machine. The exception must come after
+# the directory it reopens — later rules win.
+!tools/resync_gateway.py
 .git
 *.log

@@ -108,6 +108,9 @@ apigw:
     enabled: ${GATEWAY_SYNC_ENABLED:true}
     redis-host: ${GATEWAY_REDIS_HOST:valkey}
     redis-port: 6379
+    # Must match what the valkey service was started with, and what backend-python sends. A route
+    # published with the wrong value makes the gateway answer 500 on every call to it.
+    redis-password: ${GATEWAY_REDIS_PASSWORD:}
     # Where the gateways send per-call usage logs (http-logger). Must be reachable from the gateway containers.
     usage-sink-url: ${USAGE_SINK_URL:http://host.docker.internal:8088/internal/usage/batch}
     sandbox:

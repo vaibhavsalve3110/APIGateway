@@ -263,6 +263,7 @@ What each rotation actually costs:
 | `PAYLOAD_PRIVATE_KEY` | New keypair on both, restart both | Open portal pages fail once and recover on reload — they are told the key id has changed |
 | `CRYPTO_MASTER_KEY` | **Decrypt and re-encrypt the stored values first** | Not a restart. Skip the re-encryption and every partner's IPV salt is unreadable, permanently |
 | `USAGE_INGEST_TOKEN` | New value on the control planes and both gateways | Usage stops being recorded until all four agree |
+| `VALKEY_PASSWORD` | New value on Valkey and both control planes, restart, **then re-publish every route** | A published route carries the password it was written with. Changing the password does not touch existing routes, and the rate limiter is only reached on an authenticated call — so nothing fails until a real partner request, which then gets a 500. `backend-python/tools/resync_gateway.py` is what re-publishes them |
 | APISIX admin keys | New value on the gateways and both control planes | Publishing an API fails until they agree |
 
 Partner security keys are a different matter and rotate themselves: issuing a new one keeps the

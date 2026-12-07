@@ -7,6 +7,57 @@ Database changes are SQL migrations in `backend-python/migrations/`; `backend-py
 startup, in order, under an advisory lock, and records them in `apim.flyway_schema_history`. The
 one-time PostgreSQL setup script is `infra/postgres/local-setup.sql`.
 
+## 2026-12-07
+
+### Running the stack found what the Valkey password broke
+
+The platform starts and is verified — 18 of 18 gates (519 assertions) and 22 of 22 sanity checks —
+but getting there turned up a real defect in the 2 November change, of a kind worth naming.
+
+**Requiring a password on Valkey silently invalidated every published route.** A route is written to
+APISIX when an API is created, edited, published or withdrawn, and at no other time. So it carries
+whatever the *gateway configuration* looked like the day it was last touched — including the rate
+limiter's Valkey host, port and password, which the API itself has nothing to do with. All 29 routes
+already on the gateway had no `redis_password`, Valkey now answers `NOAUTH`, and the rate-limit
+plugin is only reached on an **authenticated** request. Nothing failed at the time. The next real
+partner call would have been a 500, three services away from the cause.
+
+**New: `backend-python/tools/resync_gateway.py`** — re-sends every route from the current database
+state and the current settings. Idempotent, safe at any time, and the right first move whenever the
+gateways and the control plane disagree. `--dry-run` prints the plan; it also reports *orphans*,
+routes this platform published for an API the database no longer has, and `--prune` deletes them.
+Orphans are matched only against this platform's own `api-<uuid>-sbx|prd` id pattern, so a route
+somebody created by hand is never a candidate.
+
+It ships **in the image**, not just in the repository: it needs the service's own database URL,
+admin keys and rate-limit password to be the ones it sends. That meant one `COPY` of the single file
+and a `!tools/resync_gateway.py` exception in `.dockerignore`, which excluded `tools` wholesale.
+
+**The parity gate then caught `backend-java` publishing different route configuration** — it has no
+`redis_password` property, so `check_api_writes` failed on exactly that field. Added: a
+`redisPassword` on the `Gateway` record, written into the limit-count plugin only when set, from
+`GATEWAY_REDIS_PASSWORD`. The compose file now passes it there too, replacing a comment that had
+described this as a latent trap. 64 of 64 Java tests pass.
+
+That is the parity harness earning its keep on something nobody would have found by reading: two
+services, one database, publishing configuration that differed in a security-relevant field.
+
+**Current gateway state:** the live routes carry the password. 36 orphan routes remain, 31 on
+sandbox and 5 on production — debris from gate runs that died before their cleanup, plus stale
+demo-seed routes superseded by newer ids. None corresponds to an API in the database, so nothing
+reaches them. Clear them with:
+
+```bash
+docker compose --profile app exec backend-python python tools/resync_gateway.py --prune
+```
+
+**Fixed in the new tool before it shipped:** it disposed the database engine from a second
+`asyncio.run()`, which raised `Event loop is closed` after the work had already succeeded — the
+engine is cached and bound to the loop that made it. That trap is now in the file's own comments.
+
+Verified: 18 of 18 gates (519 assertions), 22 of 22 sanity checks, 64 of 64 Java tests, ruff clean,
+the resync idempotent across repeated runs, and every live route confirmed to carry the password.
+
 ## 2026-11-02
 
 ### Valkey requires a password, and backend-java's criticals are patched

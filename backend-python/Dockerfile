@@ -37,6 +37,11 @@ COPY app ./app
 # The schema. This service owns the migrations now, so they ship with it rather than with
 # backend-java — a deployment without them would start against a database it cannot create.
 COPY migrations ./migrations
+# One operational tool, not the whole tools/ directory: the rest is a lockfile generator and the
+# parity harness, which belong on a developer machine. This one re-pushes every gateway route from
+# the database, and it has to be runnable *where the service runs* — it needs that service's
+# database URL, admin keys and rate-limit password to be the ones it sends.
+COPY tools/resync_gateway.py ./tools/resync_gateway.py
 
 USER apigw
 EXPOSE 8090

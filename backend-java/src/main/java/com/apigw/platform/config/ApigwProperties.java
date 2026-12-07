@@ -84,8 +84,8 @@ public record ApigwProperties(Keys keys, Apis apis, Usage usage, Security securi
     public record Security(boolean devAuthEnabled) {
     }
 
-    public record Gateway(boolean enabled, String redisHost, int redisPort, String usageSinkUrl,
-                          Environment sandbox, Environment production) {
+    public record Gateway(boolean enabled, String redisHost, int redisPort, String redisPassword,
+                          String usageSinkUrl, Environment sandbox, Environment production) {
 
         /** One APISIX deployment per environment, so sandbox credentials can never reach Production (GW-05). */
         public record Environment(String adminUrl, String adminKey, List<String> hosts) {
